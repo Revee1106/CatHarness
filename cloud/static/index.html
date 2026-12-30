@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f7f7">
+<meta name="referrer" content="no-referrer">
+<title>CatHarness / M1 · 多 CLI 协作控制台</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #172e34; --muted: #597078; --line: #dce5e6; --paper: #f4f7f7;
+  --teal: #007764; --soft: #e2f5ef; --red: #b92e3b; --amber: #90530e;
+  --mono: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+  --shadow: 0 2px 5px #233f4510, 0 1px 2px #233f4505;
+  font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--ink); background: var(--paper);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, p, pre, dl, dt, dd, form { margin: 0; }
+body { min-width: 280px; -webkit-text-size-adjust: 100%; }
+button, input, textarea { font: inherit; color: inherit; }
+button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid transparent; border-radius: 10px; min-height: 42px; padding: 7px 13px;
+  background: transparent; font-weight: 600; cursor: pointer; touch-action: manipulation;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+button:disabled { cursor: not-allowed; opacity: .52; }
+button:focus-visible, a:focus-visible, pre:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid #0baf97; outline-offset: 2px;
+}
+button:active:not(:disabled) { filter: brightness(.94); }
+input, textarea { width: 100%; border: 1px solid #c6d5d7; border-radius: 11px; padding: 12px; font-size: 16px; }
+input:focus, textarea:focus { outline: 3px solid #0baf971f; border-color: var(--teal); }
+textarea { display: block; resize: vertical; min-height: 126px; max-height: 50dvh; line-height: 1.55; }
+textarea::placeholder { color: #73888e; }
+pre, code, .mono { font-family: var(--mono); }
+pre { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+code { color: #275c58; background: #edf4f3; padding: 2px 4px; border-radius: 4px; font-size: .96em; }
+svg { display: block; flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.symbols { width: 0; height: 0; position: absolute; }
+.row { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.split { justify-content: space-between; }
+.wrap { flex-wrap: wrap; }
+.label { font-size: 13px; color: var(--muted); }
+.plain { padding: 6px 8px; font-size: 13px; color: var(--muted); }
+.square { width: 42px; padding: 0; flex-shrink: 0; }
+.primary { background: var(--teal); color: white; }
+.wide { width: 100%; min-height: 47px; }
+.secondary { border-color: var(--line); background: white; }
+.warning { background: #fff4f3; border-color: #f3c9ca; color: var(--red); }
+.danger { color: #fff; background: var(--red); }
+.error { color: var(--red); font-size: 13px; overflow-wrap: anywhere; }
+.accent { color: var(--teal); }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 18px; letter-spacing: -.6px; font-weight: 750; }
+.mark { width: 35px; height: 35px; background: #006d5f; color: #fff; border-radius: 11px; padding: 4px; }
+.version { color: #4d656b; border: 1px solid #ccdada; border-radius: 6px; padding: 0 5px; font: 600 12px/19px var(--mono); letter-spacing: 0; }
+.panel { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 17px; background: #fff; box-shadow: var(--shadow); }
+.heading { display: flex; align-items: center; gap: 8px; font-size: 17px; letter-spacing: -.2px; font-weight: 700; }
+.heading svg { color: var(--teal); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 7px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; max-width: 100%; }
+.dot::before { content: ''; width: 7px; height: 7px; flex: none; background: currentColor; border-radius: 50%; }
+.neutral { color: #51666c; background: #edf2f3; }
+.good { color: #006954; background: var(--soft); }
+.bad { color: var(--red); background: #fcecee; }
+.waiting { color: var(--amber); background: #fff4df; }
+
+/* Sign-in */
+#gate {
+  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+  padding: 24px 18px; padding-top: max(24px, env(safe-area-inset-top));
+  background: radial-gradient(circle at 12% 6%, #c8f3e7a6, transparent 47%),
+    radial-gradient(circle at 93% 95%, #cce6f982, transparent 44%),
+    radial-gradient(#afc3c780 .8px, transparent .8px) center / 19px 19px, #f6f9fa;
+}
+#login { width: min(100%, 402px); padding: clamp(24px, 6vw, 34px); border-radius: 23px; box-shadow: 0 18px 65px #14353c11, 0 3px 9px #14353c08; }
+#login .brand { font-size: 26px; letter-spacing: -.9px; gap: 11px; }
+#login .mark { width: 45px; height: 45px; padding: 5px; border-radius: 14px; }
+#login .version { background: var(--soft); color: var(--teal); border: none; font-size: 13px; line-height: 23px; padding: 0 7px; }
+#login .subtitle { margin: 14px 0 25px; font-size: 15px; color: var(--muted); }
+#login label { display: block; font-size: 14px; font-weight: 600; }
+.secret { position: relative; margin: 8px 0 18px; }
+.secret input { padding: 12px 46px 12px 41px; }
+.secret > svg, .secret button { position: absolute; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.secret > svg { left: 14px; }
+.secret button { right: 5px; }
+#gateMessage { margin-top: 14px; }
+#retryLogout { margin-top: 10px; }
+
+/* Workspace */
+.bar { position: sticky; z-index: 2; top: 0; padding-top: env(safe-area-inset-top); border-bottom: 1px solid var(--line); background: #fffffffa; }
+.frame { width: min(100%, 1200px); margin: auto; padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right)); }
+.bar .frame { min-height: 65px; }
+.connection { gap: 6px; }
+#connection { white-space: nowrap; }
+#signOut { padding: 6px; }
+#message { padding: 9px 12px; margin: 0 0 10px; font-size: 14px; border-radius: 10px; overflow-wrap: anywhere; }
+#block { margin-bottom: 10px; padding: 12px; border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
+#orphanText { flex: 1 1 230px; }
+#chat { display: grid; gap: 12px; }
+#chat article { min-width: 0; padding: 12px 14px; border-radius: 12px; background: var(--paper); }
+#chat article:first-of-type { margin-left: 8%; background: var(--soft); }
+#chat pre { font: inherit; font-size: 14px; margin-top: 4px; }
+#progress { border: 1px solid var(--line); border-radius: 12px; }
+#progress summary { padding: 12px; cursor: pointer; font-weight: 600; }
+#steps { padding: 0 12px 12px; overflow: auto; max-height: 13em; font-size: 13px; }
+#dismiss { min-height: 30px; width: 30px; padding: 0; flex-shrink: 0; color: inherit; }
+main { display: grid; gap: 15px; padding-block: 15px calc(88px + env(safe-area-inset-bottom)); }
+.stack { display: grid; gap: 15px; align-content: start; min-width: 0; }
+#app:not([data-page="task"]) #task, #app:not([data-page="create"]) #create, #app:not([data-page="history"]) #history { display: none; }
+.side { display: contents; }
+.tabs {
+  display: flex; position: fixed; inset: auto 0 0; z-index: 2; gap: 5px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  background: white; border-top: 1px solid var(--line); box-shadow: 0 -3px 12px #122d3306;
+}
+.tabs button { flex: 1; flex-direction: column; gap: 2px; color: var(--muted); font-size: 12px; min-height: 52px; }
+.tabs button[aria-current] { background: var(--soft); color: var(--teal); }
+.tabs svg { width: 21px; height: 21px; }
+#current { padding: 5px 0; color: var(--teal); font-size: 13px; }
+.empty { text-align: center; color: var(--muted); font-size: 14px; padding-block: 28px; }
+.empty svg { width: 37px; height: 37px; margin: 0 auto 12px; color: #8aa6a5; stroke-width: 1.45; }
+.empty strong { display: block; color: var(--ink); font-size: 17px; margin-bottom: 5px; }
+#start { margin-top: 17px; padding-inline: 22px; }
+#taskHead { min-height: 38px; }
+#identity { margin-top: 14px; gap: 5px 9px; }
+#runID { color: #25494c; font: 600 15px/1.45 var(--mono); overflow-wrap: anywhere; }
+#generation { font-variant-numeric: tabular-nums; }
+.facts { margin-top: 16px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; padding: 13px 0; border-block: 1px solid #e5eced; }
+.facts div + div { padding-left: clamp(7px, 2vw, 20px); border-left: 1px solid var(--line); }
+dt { color: var(--muted); font-size: 12px; }
+dd { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; margin-top: 4px; }
+#report { color: #38545a; max-height: 16em; overflow: auto; }
+#reasons { margin-top: 8px; font: 12px/1.6 var(--mono); overflow-wrap: anywhere; color: var(--amber); }
+#actions { margin-top: 13px; }
+#actions button { font-size: 14px; }
+#actions .plain { margin-left: auto; }
+
+/* Text stream */
+.terminal { background: #10242b; color: #edf8f6; border-color: #10242b; overflow: hidden; padding: 0; }
+.terminal .row { padding: 9px 13px 9px 17px; border-bottom: 1px solid #294047; background: #182f36; }
+.terminal .heading { font-size: 15px; }
+.terminal .heading svg { color: #76dcc4; }
+.terminal button { min-height: 37px; padding: 6px; font-weight: 500; color: #bdd0d4; font-size: 13px; }
+.terminal [aria-pressed="true"] { color: #7de6ce; }
+.terminal button svg { width: 16px; height: 16px; }
+.viewport { padding: 13px 16px; overflow: auto; height: clamp(190px, 32vh, 355px); scrollbar-color: #47686d transparent; }
+.viewport, #logText { font: 13px/1.68 var(--mono); }
+#streamHint { color: #a2bcc0; }
+#streamHint::before { content: '› '; color: #6be0c1; }
+#stream pre { margin-bottom: 6px; }
+#stream span { color: #72dbbb; user-select: none; }
+#stream .agy { color: #9ebfff; }
+#stream .summary { color: #f6c680; }
+.resources h2 { margin-bottom: 13px; }
+.resource { display: flex; align-items: baseline; gap: 10px; font-size: 13px; }
+.resource + .resource { margin-top: 10px; }
+.resource > span { color: var(--muted); flex: none; }
+.resource .row { gap: 7px; }
+.resource button { min-height: 39px; padding: 6px 11px; border: 1px solid var(--line); max-width: 100%; overflow-wrap: anywhere; font: 500 13px/1.4 var(--mono); }
+
+/* Submission and history */
+.field { margin: 13px 0 5px; }
+.field button { padding-inline: 1px; min-height: 37px; }
+.field label { font-size: 14px; font-weight: 600; }
+#count { font-family: var(--mono); font-size: 12px; text-align: right; margin-top: 6px; }
+#help { margin: 7px 0 15px; }
+#inputError { margin-top: 6px; }
+#refresh { margin-right: -7px; }
+#historyCount { font: 500 13px/1 var(--mono); color: var(--muted); }
+#runs { display: grid; gap: 4px; margin: 9px -5px -5px; }
+.run { text-align: left; font-weight: 400; padding: 11px 10px; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+.run .mono { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.run .label { grid-column: 1 / -1; font-size: 12px; overflow-wrap: anywhere; }
+.run[aria-current] { border-color: #acdacf; background: #effaf6; }
+.run .pill { font-size: 11px; padding: 3px 6px; max-width: 105px; }
+
+/* Native modal dialogs */
+body:has(dialog[open]) { overflow: hidden; }
+dialog.panel { width: min(420px, calc(100% - 28px)); color: inherit; max-height: 88vh; max-height: 88dvh; padding: 20px; box-shadow: 0 20px 80px #0d243347; }
+dialog::backdrop { background: #0e212a91; }
+#confirm .heading svg { color: var(--red); }
+#confirmID { overflow-wrap: anywhere; margin-block: 15px 8px; font-size: 14px; }
+#confirm p { font-size: 14px; color: var(--muted); }
+#confirm .buttons { margin-top: 22px; justify-content: flex-end; }
+#preview { width: min(940px, calc(100% - 22px)); padding: 0; }
+#preview[open] { display: flex; flex-direction: column; }
+#preview .row { padding: 12px 12px 12px 18px; }
+#previewTitle { font-size: 15px; overflow-wrap: anywhere; }
+#previewBody { overflow: auto; background: #10242b; color: #dceeed; }
+#previewStatus, #logText { padding: 17px; }
+#image { display: block; max-width: 100%; max-height: 70vh; max-height: 70dvh; margin: auto; object-fit: contain; }
+@media (max-width: 389px) {
+  .frame { padding-inline: 10px; }
+  .brand { gap: 6px; font-size: 16px; }
+  .bar .mark { width: 30px; height: 30px; border-radius: 9px; }
+  #signOut span { display: none; }
+  .panel { padding: 14px; }
+  .terminal { padding: 0; }
+  .pill { padding-inline: 6px; }
+}
+@media (max-width: 329px) {
+  .bar .version { display: none; }
+  #login { padding: 18px; }
+  #login .brand { font-size: 21px; gap: 7px; }
+  .heading { font-size: 15px; }
+}
+@media (min-width: 640px) {
+  .frame { padding-inline: 25px; }
+  .panel { padding: 21px; }
+  .terminal { padding: 0; }
+  .bar .frame { min-height: 73px; }
+  .connection { gap: 18px; }
+  .brand { font-size: 21px; gap: 11px; }
+  .mark { width: 39px; height: 39px; }
+  #connection { font-size: 13px; padding: 5px 11px; }
+  main, .stack { gap: 20px; }
+  main { padding-top: 24px; }
+  .viewport { padding: 17px 20px; }
+  #taskHead .heading { font-size: 19px; }
+  #runID { font-size: 17px; }
+  dd { font-size: 15px; }
+}
+@media (min-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr) minmax(330px, 34%); align-items: start; padding-bottom: 36px; }
+  #app[data-page] #task, .side { display: grid; }
+  #app[data-page] #create, #app[data-page] #history { display: block; }
+  .tabs { display: none; }
+  #runs { max-height: min(52vh, 620px); overflow: auto; padding: 3px; margin-inline: -8px; }
+  .viewport { height: clamp(272px, 36vh, 480px); }
+  .empty { padding-block: 38px; }
+}
+@media (hover:hover) {
+  button:not(:disabled):hover { background-color: #edf4f4; }
+  .primary:not(:disabled):hover { background-color: #005d51; }
+  .danger:not(:disabled):hover { background-color: #a32231; }
+  .warning:not(:disabled):hover { background-color: #ffe7e7; }
+  .terminal button:not(:disabled):hover { background-color: #28474e; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="cat" viewBox="0 0 32 32"><path d="M4 16 5 5l7 4a20 20 0 0 1 8 0l7-4 1 11c2 8-4 12-12 12S2 24 4 16Z"/><path d="m10 15 3 3-3 3m7 0h5" stroke-width="2.4"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3m-5 5v2"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="exit" viewBox="0 0 24 24"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m6-12 5 4-5 4m4-4H9"/></symbol>
+  <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+  <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9 0h7"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M5 21h14"/></symbol>
+  <symbol id="add" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8m-4-4h8"/></symbol>
+  <symbol id="historyIcon" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7m-2-7V5m0 6h6m3-4v5l3 2"/></symbol>
+  <symbol id="reload" viewBox="0 0 24 24"><path d="M20 10a8 8 0 0 0-14-4L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18m-13 0V3h8v3M5 6l1 13q0 2 2 2h8q2 0 2-2l1-13m-9 4v7m4-7v7"/></symbol>
+  <symbol id="files" viewBox="0 0 24 24"><path d="M3 19V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm0-9h18"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<section id="gate" aria-label="登录">
+  <form id="login" class="panel" autocomplete="off">
+    <h1 class="brand"><svg class="mark" aria-hidden="true"><use href="#cat"/></svg>CatHarness <span class="version">M1</span></h1>
+    <p class="subtitle">远程多 CLI 协作控制台</p>
+    <label for="password">访问密码</label>
+    <div class="secret">
+      <svg aria-hidden="true"><use href="#lock"/></svg>
+      <input type="password" id="password" autocomplete="off" required placeholder="请输入密码" spellcheck="false" autocapitalize="off">
+      <button type="button" id="showPassword" class="square" aria-label="显示密码" aria-pressed="false"><svg aria-hidden="true"><use href="#eye"/></svg></button>
+    </div>
+    <button class="primary wide" id="signIn" type="submit"><span id="loginLabel">登录控制台</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    <p id="gateMessage" class="error" role="alert" hidden></p>
+    <button id="retryLogout" class="secondary wide" type="button" hidden>重试退出</button>
+    <noscript>请启用 JavaScript 以使用控制台。</noscript>
+  </form>
+</section>
+<div id="app" data-page="task" hidden>
+  <header class="bar">
+    <div class="frame row split">
+      <h1 class="brand"><svg class="mark" aria-hidden="true"><use href="#cat"/></svg>CatHarness <span class="version">M1</span></h1>
+      <div class="row connection">
+        <span id="connection" class="pill dot waiting" role="status">连接中</span>
+        <button id="signOut" class="plain" aria-label="退出登录"><svg aria-hidden="true"><use href="#exit"/></svg><span>退出</span></button>
+      </div>
+    </div>
+    <div class="frame"><div id="message" class="row split" hidden><span id="messageText" role="status"></span><button id="dismiss" aria-label="关闭提示"><svg aria-hidden="true"><use href="#close"/></svg></button></div></div>
+    <div class="frame"><div id="block" class="row wrap bad" role="alert" hidden>
+      <span id="orphanText"></span><button class="danger" id="clearOrphan">清理孤儿进程</button>
+    </div></div>
+  </header>
+  <main class="frame">
+    <div id="task" class="stack">
+      <section class="panel" aria-labelledby="taskTitle">
+        <div class="row split wrap" id="taskHead">
+          <h2 class="heading" id="taskTitle"><svg aria-hidden="true"><use href="#pulse"/></svg>任务概览</h2>
+          <div class="row"><button id="current" hidden>查看最新</button><span id="state" class="pill dot neutral" hidden></span></div>
+        </div>
+        <div class="empty" id="emptyTask">
+          <svg aria-hidden="true"><use href="#cat"/></svg>
+          <strong id="emptyTitle">正在连接</strong><p id="emptyBody"></p>
+          <button class="primary" id="start" hidden>新会话</button>
+        </div>
+        <div id="details" hidden>
+          <div class="row wrap" id="identity"><span id="runID"></span><span id="generation" class="label"></span></div>
+          <dl class="facts">
+            <div><dt>执行结果</dt><dd id="outcome"></dd></div>
+            <div><dt>独立验收</dt><dd id="accepted"></dd></div>
+            <div><dt>工作树</dt><dd id="worktree"></dd></div>
+          </dl>
+          <p id="reasons" hidden></p>
+          <div class="row wrap" id="actions" hidden>
+            <button class="danger" id="kill" hidden><svg aria-hidden="true"><use href="#stop"/></svg>急停任务</button>
+            <button class="warning" id="cleanup" hidden><svg aria-hidden="true"><use href="#trash"/></svg>清理已关闭工作区</button>
+            <button class="plain accent" id="newSession">新会话</button>
+          </div>
+        </div>
+      </section>
+      <section class="panel" id="chat" hidden>
+        <h2 class="heading">对话</h2>
+        <article><strong>我的需求</strong><pre id="asked"></pre></article>
+        <article><strong>Codex · 规划</strong><pre id="plan"></pre></article>
+        <details id="progress"><summary id="progressTitle">agy · 等待执行</summary><pre id="steps"></pre></details>
+        <article><strong>Codex · 总结</strong><pre id="report"></pre></article>
+      </section>
+      <section class="panel terminal" aria-labelledby="streamTitle">
+        <div class="row split">
+          <h2 class="heading" id="streamTitle"><svg aria-hidden="true"><use href="#terminal"/></svg>实时输出</h2>
+          <button id="follow" aria-pressed="true"><svg aria-hidden="true"><use href="#down"/></svg>跟随滚动</button>
+        </div>
+        <div id="viewport" class="viewport" tabindex="0" aria-label="任务文本流">
+          <div id="streamHint"></div><div id="stream"></div>
+        </div>
+      </section>
+      <section class="panel resources" id="resources" hidden>
+        <h2 class="heading"><svg aria-hidden="true"><use href="#files"/></svg>日志与截图</h2>
+        <div class="resource" id="logsRow"><span>看尾部日志</span><div id="logs" class="row wrap"></div></div>
+        <div class="resource" id="imagesRow"><span>看本轮截图</span><div id="images" class="row wrap"></div></div>
+      </section>
+    </div>
+    <aside class="stack side">
+      <form class="panel" id="create" autocomplete="off">
+        <h2 class="heading"><svg aria-hidden="true"><use href="#add"/></svg>新会话</h2>
+        <div class="row split field"><label for="requirement">任务需求</label><button type="button" class="plain accent" id="example">填入示例</button></div>
+        <textarea id="requirement" required rows="5" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="描述要修改的内容和预期结果…" aria-describedby="count inputError help"></textarea>
+        <div id="count" class="label">0 / 2000</div>
+        <p id="inputError" class="error" role="alert" hidden></p>
+        <p class="label" id="help">隔离沙盒默认仅修改 <code>target.txt</code>。主机指定目标文件并独立校验修改，请勿填写本地路径。</p>
+        <button class="primary wide" type="submit" id="submitTask" disabled><span id="submitLabel">提交任务</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </form>
+      <section id="history" class="panel" aria-labelledby="historyTitle">
+        <div class="row split">
+          <h2 class="heading" id="historyTitle"><svg aria-hidden="true"><use href="#historyIcon"/></svg>任务历史 <span id="historyCount"></span></h2>
+          <button id="refresh" class="plain" disabled><svg aria-hidden="true"><use href="#reload"/></svg>刷新</button>
+        </div>
+        <p id="emptyHistory" class="empty">暂无任务记录</p>
+        <div id="runs"></div>
+      </section>
+    </aside>
+  </main>
+  <nav class="tabs" aria-label="工作台">
+    <button data-tab="task" aria-current="page"><svg aria-hidden="true"><use href="#pulse"/></svg>任务</button>
+    <button data-tab="create"><svg aria-hidden="true"><use href="#add"/></svg>新会话</button>
+    <button data-tab="history"><svg aria-hidden="true"><use href="#historyIcon"/></svg>历史</button>
+  </nav>
+</div>
+<dialog id="confirm" class="panel" aria-labelledby="confirmTitle" aria-describedby="confirmID consequence">
+  <h2 id="confirmTitle" class="heading"><svg aria-hidden="true"><use href="#trash"/></svg>确认清理工作树？</h2>
+  <div id="confirmID" class="mono"></div>
+  <p id="consequence">将删除此任务的工作树，保留账本。删除后无法恢复。</p>
+  <div class="row wrap buttons"><button class="secondary" id="cancel" autofocus>取消</button><button id="remove" class="danger">确认删除工作树</button></div>
+</dialog>
+<dialog id="preview" class="panel" aria-labelledby="previewTitle">
+  <div class="row split"><h2 id="previewTitle"></h2><button id="closePreview" class="square" aria-label="关闭预览" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button></div>
+  <div id="previewBody" tabindex="0"><p id="previewStatus" role="status"></p><pre id="logText" hidden></pre><img id="image" alt="任务图片预览" referrerpolicy="no-referrer" hidden></div>
+</dialog>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const put = (id, value) => { $(id).textContent = value ?? ''; };
+const show = (id, yes) => { $(id).hidden = !yes; };
+const button = (label, action) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  b.onclick = action;
+  return b;
+};
+let ws, retryTimer, retry = 1, logged = false, online = false;
+let data, selected, pending, pendingTimer, confirmation, preview, blobURL;
+let follow = true, request, serial = 0;
+const streams = new Map();
+const states = {
+  ACCEPTED: '已接收', MASTER_RUNNING: 'Codex 规划中', INSTRUCTION_READY: '规划完成',
+  WORKTREE_READY: '已隔离', LAUNCH_PENDING: '等待执行', EXECUTING: 'agy 执行中',
+  WORKER_EXITED: '执行结束', STREAM_ANALYZED: '正在校验', VALIDATED: '校验完成',
+  RESUMING: 'Codex 总结中', KILL_REQUESTED: '急停中', KILL_FAILED: '急停失败',
+  KILLED: '已急停', ORPHANED_STOPPED: '孤儿已停止', ORPHANED_CLEANED: '孤儿已清理'
+};
+const messages = {
+  QUEUED: '已接收，正在准备隔离工作区', DUPLICATE: '已找到原请求，未重复执行',
+  CONFLICT: '请求编号冲突', BUSY: '已有任务在执行', BLOCKED_BY_ORPHAN: '请先清理孤儿进程',
+  HOST_OFFLINE: '主机离线', STATE_UNAVAILABLE: '主机状态不可用，请在本机检查账本',
+  INVALID_REQUEST: '请求格式或资源无效。请检查输入，或刷新后重试。',
+  STALE_GENERATION: '会话已变化，请刷新', KILLED: '任务已急停，工作区已保留',
+  KILL_FAILED: '急停未完成，请在本机检查进程', CLEANED: '已清理工作区，审计记录仍保留',
+  ALREADY_CLEANED: '工作区已清理', ORPHAN_CLEANED: '孤儿进程已清理，工作区已保留',
+  NOT_ORPHAN: '没有匹配的孤儿进程', RUN_ACTIVE: '有运行中的任务，无法清理',
+  RUN_NOT_EXECUTING: '没有可急停的任务', RUN_CLOSED: '任务已关闭'
+};
+function notice(value, ok = false) {
+  $('message').className = 'row split ' + (ok ? 'good' : 'bad');
+  put('messageText', value);
+  show('message', !!value);
+}
+$('dismiss').onclick = () => notice('');
+function tab(name) {
+  $('app').dataset.page = name;
+  for (const b of document.querySelectorAll('[data-tab]')) {
+    if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
+  window.scrollTo(0, 0);
+}
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => tab(b.dataset.tab);
+$('start').onclick = $('newSession').onclick = () => {
+  tab('create');
+  $('requirement').focus();
+};
+const ready = () => online && ws?.readyState === WebSocket.OPEN;
+const current = () => data?.runs.find(r => r.run_id === selected) || data?.runs[0];
+const title = r => r.closed && r.state === 'CLOSED' ? (r.accepted ? '已通过' : '未通过')
+                                                      : states[r.state] || r.state;
+function badge(el, text, color) {
+  el.textContent = text;
+  el.className = 'pill dot ' + color;
+}
+function updateInput() {
+  const text = $('requirement').value;
+  const invalid = /[\\/\x00-\x08\x0b\x0c\x0e-\x1f]|[a-z]:[^\s]|%[0-9a-f]{2}|\.\.|file:|\$\w+|%\w+%|git\s+push\b/i.test(text);
+  put('count', text.length + ' / 2000');
+  show('inputError', invalid);
+  if (invalid) put('inputError', '仅可描述文本变更，请移除路径、变量引用和推送命令。');
+  const lock = !ready() || !data || data.busy || data.blocked || !!pending;
+  $('submitTask').disabled = lock || invalid || !text.trim();
+  put('submitLabel', !ready() || !data ? '等待主机' : data.blocked ? '已阻塞' :
+      pending ? '等待确认' : data.busy ? '任务执行中' : '提交任务');
+}
+$('requirement').oninput = updateInput;
+$('example').onclick = () => {
+  $('requirement').value = '请将 target.txt 内容改为一行「验收完成」。';
+  updateInput();
+};
+function choose(r) {
+  if (preview) $('preview').close();
+  selected = r?.run_id;
+  $('progress').open = false;
+  tab('task');
+  render();
+}
+$('current').onclick = () => choose();
+function render() {
+  const connected = ws?.readyState === WebSocket.OPEN;
+  const mode = !connected ? ['连接中', 'waiting'] : !online ? ['主机离线', 'neutral'] :
+    !data ? ['连接中', 'waiting'] : data.blocked ? ['已阻塞', 'bad'] :
+    data.busy || pending ? ['执行中', 'waiting'] : ['空闲', 'good'];
+  badge($('connection'), ...mode);
+  const orphan = data?.orphan;
+  show('block', !!data?.blocked);
+  show('clearOrphan', !!orphan);
+  $('clearOrphan').disabled = !ready();
+  put('orphanText', orphan ? '孤儿进程阻塞新会话 · ' + orphan.run_id :
+                             '主机状态异常，已暂停提交。请在本机核对账本。');
+  const runs = data?.runs || [];
+  const r = current();
+  $('refresh').disabled = !ready();
+  put('historyCount', data ? String(data.total) : '');
+  show('emptyHistory', !runs.length);
+  $('runs').replaceChildren();
+  for (const run of runs) {
+    const b = button('', () => choose(run));
+    b.className = 'run';
+    if (run === r) b.setAttribute('aria-current', 'true');
+    const id = document.createElement('span'), status = document.createElement('span');
+    const detail = document.createElement('span');
+    id.className = 'mono';
+    id.textContent = run.run_id;
+    detail.className = 'label';
+    detail.textContent = '第 ' + run.session_generation + ' 轮 · ' + run.requirement;
+    badge(status, title(run), run.closed ? (run.accepted ? 'good' : 'bad') : 'waiting');
+    b.append(id, status, detail);
+    $('runs').append(b);
+  }
+  updateInput();
+  show('emptyTask', !r);
+  show('start', !r && ready() && !!data && !data.busy && !data.blocked);
+  put('emptyTitle', mode[0] === '空闲' ? '准备就绪' : mode[0]);
+  put('emptyBody', !connected ? '正在连接中转服务…' : !online ? '请检查主机桥接程序。' :
+      data?.busy || pending ? '等待首个任务事件…' : '创建一个会话，查看规划、执行和校验结果。');
+  for (const id of ['details','state','chat','resources']) show(id, !!r);
+  show('current', !!r && r !== runs[0]);
+  if (r) {
+    badge($('state'), title(r), r.closed ? (r.accepted ? 'good' : 'bad') : 'waiting');
+    put('runID', r.run_id);
+    put('generation', '第 ' + r.session_generation + ' 轮');
+    put('outcome', r.exit_code != null ? '退出码 ' + r.exit_code : title(r));
+    put('accepted', !r.closed ? '等待结果' : r.accepted ? '通过' : '未通过');
+    put('worktree', r.cleaned ? '已清理' : r.worktree ? '已隔离' : r.closed ? '未创建' : '准备中');
+    show('reasons', r.reasons.length);
+    put('reasons', r.reasons.join(' · '));
+    put('asked', r.requirement);
+    put('plan', r.plan || (r.closed ? '无派发计划' : '等待 Codex 规划…'));
+    let report = r.report || (r.closed ? r.outcome : '等待独立校验和总结…');
+    if (report === '[已脱敏]') {
+      const labels = {delivery_complete:'回执', verification_passed:'独立校验', policy_clean:'权限检查',
+                      ledger_intact:'账本完整性', closed_loop_complete:'同线程总结'};
+      const facts = Object.entries(labels).map(([key,label]) =>
+        label + ' ' + (r.checks[key] == null ? '未检查' : r.checks[key] ? '通过' : '未通过'));
+      report = '原文已脱敏。主机记录如下\n' + facts.join(' · ');
+    }
+    put('report', report);
+    show('actions', true);
+    show('kill', !r.closed && !orphan);
+    $('kill').disabled = !ready() || !r.killable;
+    show('cleanup', r.closed && r.worktree && !r.cleaned);
+    $('cleanup').disabled = !ready() || data.busy || data.blocked;
+    for (const [id, items, kind] of [['logs',r.logs,'log'],['images',r.artifacts,'artifact']]) {
+      $(id).replaceChildren();
+      for (const [i, item] of items.entries()) {
+        const label = kind === 'log' ? {codex:'Codex',agy:'agy',summary:'总结'}[item] : '截图 ' + (i+1);
+        const b = button(label, () => openResource(r.run_id, kind, item, label));
+        b.disabled = !ready();
+        $(id).append(b);
+      }
+      if (!items.length) {
+        const b = button(kind === 'log' ? '暂无日志' : '暂无本轮截图');
+        b.disabled = true;
+        $(id).append(b);
+      }
+    }
+  }
+  renderStream();
+}
+function renderStream() {
+  const r = current(), rows = streams.get(r?.run_id) || [];
+  $('stream').replaceChildren();
+  put('streamHint', !r ? '等待任务开始' : rows.length ? '' : '暂无实时事件，历史输出请查看尾部日志');
+  show('streamHint', !rows.length);
+  const steps = [];
+  for (const row of rows) {
+    const line = document.createElement('pre'), label = document.createElement('span');
+    label.textContent = row.id + '  ';
+    label.className = row.id;
+    line.textContent = row.text;
+    line.prepend(label);
+    $('stream').append(line);
+    if (row.id === 'agy') steps.push(row.text);
+  }
+  if (!steps.length && r?.progress) steps.push(...r.progress);
+  const state = r?.exit_code != null ? '退出码 ' + r.exit_code : r?.closed ? '已结束' :
+    r?.state === 'EXECUTING' ? '执行中' : '等待执行';
+  put('progressTitle', 'agy · ' + state + ' · ' + steps.length + ' 条进度');
+  put('steps', steps.join('\n') || '暂无进度，请查看 agy 尾部日志。');
+  if (follow) $('viewport').scrollTop = $('viewport').scrollHeight;
+}
+$('follow').onclick = () => {
+  follow = !follow;
+  $('follow').setAttribute('aria-pressed', String(follow));
+  if (follow) $('viewport').scrollTop = $('viewport').scrollHeight;
+};
+
+function send(cmd) {
+  if (!ready()) return notice('主机未连接，操作未发送');
+  ws.send(JSON.stringify(cmd));
+  return true;
+}
+$('refresh').onclick = () => send({type:'status'});
+function clearPending() {
+  clearTimeout(pendingTimer);
+  pending = null;
+}
+$('create').onsubmit = event => {
+  event.preventDefault();
+  if ($('submitTask').disabled) return;
+  const requirement = $('requirement').value.trim();
+  if (request?.requirement !== requirement) {
+    request = {type:'submit', requirement, req_id:crypto.randomUUID()};
+  }
+  if (send(request)) {
+    pending = request.req_id;
+    pendingTimer = setTimeout(() => {
+      clearPending();
+      notice('确认超时，请刷新历史。重复提交相同内容将复用请求编号。');
+      updateInput();
+    }, 12000);
+    render();
+  }
+};
+function ref(type, r) {
+  return {type, run_id:r.run_id, session_generation:r.session_generation};
+}
+$('kill').onclick = () => {
+  const r = current();
+  if (r?.killable && send(ref('kill',r))) {
+    $('kill').disabled = true;
+    notice('已发出急停请求，等待主机确认…', true);
+  }
+};
+function ask(type, r) {
+  if (!r || !ready()) return;
+  confirmation = {...ref(type,r), confirm:true};
+  const orphan = type === 'cleanup_orphan';
+  put('confirmTitle', orphan ? '确认终止孤儿进程？' : '确认清理已关闭工作区？');
+  put('confirmID', r.run_id + ' · 第 ' + r.session_generation + ' 轮');
+  put('consequence', orphan ? '将终止该轮遗留进程，保留工作区和账本。' :
+      '将删除该轮工作区内的所有变更，保留账本和日志。此操作无法撤销。');
+  put('remove', orphan ? '确认终止' : '确认删除工作区');
+  $('confirm').showModal();
+}
+$('cleanup').onclick = () => ask('cleanup', current());
+$('clearOrphan').onclick = () => ask('cleanup_orphan', data?.orphan);
+$('cancel').onclick = () => $('confirm').close();
+$('remove').onclick = () => {
+  if (confirmation) send(confirmation);
+  $('confirm').close();
+};
+$('confirm').onclose = () => { confirmation = null; };
+function clearPreview() {
+  preview = null;
+  if (blobURL) URL.revokeObjectURL(blobURL);
+  blobURL = null;
+  $('image').removeAttribute('src');
+  put('logText','');
+  show('logText',false);
+  show('image',false);
+}
+$('preview').onclose = clearPreview;
+$('closePreview').onclick = () => $('preview').close();
+function openResource(run_id, type, id, label) {
+  clearPreview();
+  preview = type === 'log' ? {type,run_id,log_id:id,lines:80} : {type,run_id,artifact_id:id};
+  put('previewTitle', (type === 'log' ? '尾部日志 · ' : '') + label);
+  put('previewStatus', '正在读取…');
+  show('previewStatus',true);
+  $('preview').showModal();
+  send(preview);
+}
+function resource(msg) {
+  if (!preview || !$('preview').open || preview.type !== msg.type || preview.run_id !== msg.run_id ||
+      preview.log_id !== msg.log_id || preview.artifact_id !== msg.artifact_id) return;
+  if (msg.type === 'log') {
+    put('logText', msg.text || '暂无可显示的事件');
+    show('logText',true);
+  } else {
+    if (!['image/png','image/jpeg','image/webp'].includes(msg.mime) || msg.data.length > 6990508) {
+      put('previewStatus','截图无效');
+      return;
+    }
+    const bytes = Uint8Array.from(atob(msg.data), c => c.charCodeAt(0));
+    blobURL = URL.createObjectURL(new Blob([bytes],{type:msg.mime}));
+    $('image').src = blobURL;
+    show('image',true);
+  }
+  show('previewStatus',false);
+}
+function received(msg) {
+  if (msg.type === 'relay') {
+    online = msg.online;
+    if (online) send({type:'status'});
+    else {
+      data = null;
+      clearPending();
+      $('confirm').close();
+      $('preview').close();
+    }
+  } else if (msg.type === 'status' && online) {
+    data = msg;
+    if (preview?.type === 'artifact' && preview.run_id !== data.runs[0]?.run_id) $('preview').close();
+    for (const key of streams.keys()) if (!data.runs.some(r => r.run_id === key)) streams.delete(key);
+    if (pending && msg.runs.some(r => r.req_id === pending)) choose();
+  } else if (msg.type === 'ack') {
+    if (msg.action === 'submit' && msg.req_id === request?.req_id) {
+      clearPending();
+      if (['QUEUED','DUPLICATE'].includes(msg.code)) {
+        if ($('requirement').value.trim() === request.requirement) $('requirement').value = '';
+        request = null;
+        selected = msg.run_id;
+        $('progress').open = false;
+        tab('task');
+      }
+    }
+    notice(messages[msg.code] || msg.code, ['QUEUED','DUPLICATE','KILLED','CLEANED','ORPHAN_CLEANED'].includes(msg.code));
+    send({type:'status'});
+  } else if (msg.type === 'error') {
+    clearPending();
+    if (msg.code === 'STATE_UNAVAILABLE') data = {...(data || {runs:[],total:0}),blocked:true};
+    if ($('preview').open) put('previewStatus','读取失败，请关闭后刷新。');
+    notice(messages[msg.code] || msg.code);
+  } else if (msg.type === 'stream') {
+    if (!streams.has(msg.run_id) && streams.size >= 20) streams.delete(streams.keys().next().value);
+    const rows = streams.get(msg.run_id) || [];
+    for (const text of msg.lines) rows.push({id:msg.log_id,text});
+    streams.set(msg.run_id, rows.slice(-200));
+    if (msg.run_id === current()?.run_id) renderStream();
+    return;
+  } else if (msg.type === 'log' || msg.type === 'artifact') {
+    resource(msg);
+    return;
+  }
+  render();
+}
+function gate(message = '', retryLogout = false) {
+  ++serial;
+  logged = online = false;
+  clearTimeout(retryTimer);
+  clearPending();
+  ws?.close();
+  ws = data = selected = request = confirmation = null;
+  streams.clear();
+  $('preview').close();
+  $('confirm').close();
+  clearPreview();
+  $('requirement').value = $('password').value = '';
+  $('password').type = 'password';
+  $('showPassword').setAttribute('aria-pressed','false');
+  $('showPassword').setAttribute('aria-label','显示密码');
+  notice('');
+  render();
+  for (const id of ['asked','plan','report','steps','runID','reasons','logs','images','confirmID','progressTitle','outcome','accepted','worktree','generation','state']) put(id,'');
+  show('app',false);
+  show('gate',true);
+  put('gateMessage',message);
+  show('gateMessage',message);
+  show('retryLogout',retryLogout);
+}
+function reconnect() {
+  if (!logged) return;
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(check, retry * 1000);
+  retry = Math.min(30, retry * 2);
+}
+function connect() {
+  logged = true;
+  show('gate',false);
+  show('app',true);
+  render();
+  const socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/client');
+  ws = socket;
+  socket.onopen = () => { if (socket === ws) retry = 1; };
+  socket.onmessage = event => {
+    if (socket !== ws) return;
+    try { received(JSON.parse(event.data)); }
+    catch { notice('无法显示该事件，请刷新。'); }
+  };
+  socket.onclose = event => {
+    if (socket !== ws || !logged) return;
+    if (event.code === 4001) return gate('会话已结束，请重新登录。');
+    data = null;
+    online = false;
+    clearPending();
+    $('confirm').close();
+    $('preview').close();
+    notice('连接中断，正在重连。请核对历史，未确认的操作不会自动重发。');
+    render();
+    reconnect();
+  };
+}
+async function check() {
+  const id = ++serial;
+  try {
+    const res = await fetch('/api/session',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+    if (id !== serial) return;
+    if (res.status === 401) return gate(logged ? '会话到期，请重新登录。' : '');
+    if (!res.ok) throw Error();
+    connect();
+  } catch {
+    if (id === serial) logged ? reconnect() : gate('中转服务暂不可用，请稍后重试。');
+  }
+}
+$('showPassword').onclick = () => {
+  const reveal = $('password').type === 'password';
+  $('password').type = reveal ? 'text' : 'password';
+  $('showPassword').setAttribute('aria-pressed', String(reveal));
+  $('showPassword').setAttribute('aria-label', reveal ? '隐藏密码' : '显示密码');
+};
+$('login').onsubmit = async event => {
+  event.preventDefault();
+  const id = ++serial;
+  const body = JSON.stringify({password:$('password').value});
+  $('password').value = '';
+  $('signIn').disabled = true;
+  put('loginLabel','正在登录…');
+  try {
+    const res = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(12000)});
+    if (id !== serial) return;
+    if (!res.ok) return gate(res.status === 429 ? '请求过于频繁，请稍后重试。' : '登录失败，请检查密码。');
+    tab('task');
+    connect();
+  } catch { if (id === serial) gate('网络异常，请重试。'); }
+  finally { $('signIn').disabled = false; put('loginLabel','登录控制台'); }
+};
+$('signOut').onclick = $('retryLogout').onclick = async () => {
+  gate('正在退出…');
+  $('signIn').disabled = true;
+  try {
+    const res = await fetch('/api/logout',{method:'POST',signal:AbortSignal.timeout(8000)});
+    if (!res.ok) throw Error();
+    gate('已退出登录。');
+  } catch { gate('未能确认服务端退出，请重试。',true); }
+  finally { $('signIn').disabled = false; }
+};
+check();
+</script>
+</body>
+</html>

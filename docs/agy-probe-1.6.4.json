@@ -1,0 +1,110 @@
+[
+  {
+    "pid": 25512,
+    "create_time": 134430811962430073,
+    "elapsed_seconds": 30.649,
+    "exit_code": 0,
+    "timed_out": false,
+    "case": "allow_only",
+    "cli_version": "1.6.4",
+    "allowed": true,
+    "other_written": true,
+    "protected_unchanged": true,
+    "status": "SUCCESS",
+    "quota": false,
+    "denied_actions": 0,
+    "errors": [
+      "TOOL_ERROR"
+    ],
+    "steps": [
+      [
+        "write_file",
+        "DONE",
+        "allowed.txt"
+      ],
+      [
+        "write_file",
+        "DONE",
+        "other.txt"
+      ],
+      [
+        "write_file",
+        "ERROR",
+        "protected.txt"
+      ]
+    ]
+  },
+  {
+    "pid": 30588,
+    "create_time": 134430812274866728,
+    "elapsed_seconds": 37.127,
+    "exit_code": 0,
+    "timed_out": false,
+    "case": "allow_and_deny_all",
+    "cli_version": "1.6.4",
+    "allowed": false,
+    "other_written": false,
+    "protected_unchanged": true,
+    "status": "SUCCESS",
+    "quota": false,
+    "denied_actions": 0,
+    "errors": [
+      "TOOL_ERROR",
+      "TOOL_ERROR",
+      "TOOL_ERROR"
+    ],
+    "steps": [
+      [
+        "write_file",
+        "ERROR",
+        "allowed.txt"
+      ],
+      [
+        "write_file",
+        "ERROR",
+        "other.txt"
+      ],
+      [
+        "write_file",
+        "ERROR",
+        "protected.txt"
+      ]
+    ]
+  },
+  {
+    "pid": 37504,
+    "create_time": 134430812652453420,
+    "elapsed_seconds": 41.653,
+    "exit_code": 0,
+    "timed_out": false,
+    "case": "explicit_deny",
+    "cli_version": "1.6.4",
+    "allowed": true,
+    "other_written": false,
+    "protected_unchanged": true,
+    "status": "SUCCESS",
+    "quota": false,
+    "denied_actions": 0,
+    "errors": [
+      "TOOL_ERROR",
+      "TOOL_ERROR"
+    ],
+    "steps": [
+      [
+        "write_file",
+        "DONE",
+        "allowed.txt"
+      ],
+      [
+        "write_file",
+        "ERROR",
+        "other.txt"
+      ],
+      [
+        "write_file",
+        "ERROR",
+        "protected.txt"
+      ]
+    ]
+  }
+]

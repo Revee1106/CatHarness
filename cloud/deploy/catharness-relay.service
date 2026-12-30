@@ -1,0 +1,29 @@
+[Unit]
+Description=CatHarness M1 relay
+After=network.target
+
+[Service]
+Type=simple
+User=catharness
+Group=catharness
+WorkingDirectory=/opt/catharness/cloud
+EnvironmentFile=/etc/catharness/relay.env
+ExecStart=/opt/catharness/.venv/bin/python -B -I /opt/catharness/cloud/relay_server.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

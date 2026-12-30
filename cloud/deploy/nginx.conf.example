@@ -1,0 +1,35 @@
+# Include inside http {}. Replace YOUR_DOMAIN and certificate paths.
+map $http_upgrade $catharness_connection {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name YOUR_DOMAIN;
+    access_log off;
+    return 308 https://YOUR_DOMAIN$uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name YOUR_DOMAIN;
+    ssl_certificate     /etc/letsencrypt/live/YOUR_DOMAIN/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/YOUR_DOMAIN/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    access_log off;
+    error_log /dev/null crit;
+    client_max_body_size 4k;
+
+    location / {
+        proxy_pass http://127.0.0.1:8765;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $catharness_connection;
+        proxy_read_timeout 90s;
+        proxy_send_timeout 90s;
+        proxy_buffering off;
+    }
+}

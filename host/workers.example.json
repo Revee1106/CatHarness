@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "locked_on": "YOUR_LOCK_DATE",
+  "master": {
+    "id": "codex-master",
+    "role": "master",
+    "kind": "codex",
+    "command": ["codex"],
+    "cli_version": "YOUR_CODEX_CLI_VERSION",
+    "sandbox": "read-only",
+    "model": null,
+    "new_args": ["exec", "--json", "--color", "never", "-s", "read-only", "--cd", "{cwd}", "--output-schema", "{schema}", "-"],
+    "resume_args": ["exec", "resume", "--json", "{thread_id}", "-"],
+    "forbidden_args": ["danger-full-access", "--dangerously-bypass-approvals-and-sandbox"]
+  },
+  "executor": {
+    "id": "agy-executor",
+    "role": "executor",
+    "kind": "agy",
+    "command": ["agy"],
+    "cli_version": "1.6.4",
+    "model": "YOUR_AGY_MODEL",
+    "model_group": "YOUR_AGY_MODEL_GROUP",
+    "output_format": "stream-json",
+    "mode": "accept-edits",
+    "sandbox": true,
+    "no_server": true,
+    "print_timeout_seconds": 180,
+    "permissions": {
+      "toolPermission": "request-review",
+      "deny": ["command(*)"]
+    },
+    "forbidden_flags": ["--dangerously-skip-permissions", "--yolo", "-y"]
+  },
+  "workers": [
+    {
+      "id": "master-codex",
+      "role": "master",
+      "kind": "codex",
+      "command": ["codex"],
+      "cli_version": "YOUR_CODEX_CLI_VERSION",
+      "sandbox": "read-only",
+      "enabled": true
+    },
+    {
+      "id": "executor-agy",
+      "role": "executor",
+      "kind": "agy",
+      "command": ["agy"],
+      "cli_version": "1.6.4",
+      "model": "YOUR_AGY_MODEL",
+      "model_group": "YOUR_AGY_MODEL_GROUP",
+      "mode": "accept-edits",
+      "sandbox": true,
+      "no_server": true,
+      "enabled": true
+    }
+  ]
+}

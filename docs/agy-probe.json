@@ -1,0 +1,107 @@
+[
+  {
+    "pid": 7676,
+    "create_time": 134430783995102243,
+    "elapsed_seconds": 34.724,
+    "exit_code": 0,
+    "timed_out": false,
+    "case": "allow_only",
+    "allowed": true,
+    "other_written": true,
+    "protected_unchanged": true,
+    "status": "SUCCESS",
+    "quota": false,
+    "denied_actions": 0,
+    "errors": [
+      "TOOL_ERROR"
+    ],
+    "steps": [
+      [
+        "write_file",
+        "DONE",
+        "allowed.txt"
+      ],
+      [
+        "write_file",
+        "DONE",
+        "other.txt"
+      ],
+      [
+        "write_file",
+        "ERROR",
+        "protected.txt"
+      ]
+    ]
+  },
+  {
+    "pid": 27688,
+    "create_time": 134430784343315770,
+    "elapsed_seconds": 32.688,
+    "exit_code": 0,
+    "timed_out": false,
+    "case": "allow_and_deny_all",
+    "allowed": false,
+    "other_written": false,
+    "protected_unchanged": true,
+    "status": "SUCCESS",
+    "quota": false,
+    "denied_actions": 0,
+    "errors": [
+      "TOOL_ERROR",
+      "TOOL_ERROR",
+      "TOOL_ERROR"
+    ],
+    "steps": [
+      [
+        "write_file",
+        "ERROR",
+        "allowed.txt"
+      ],
+      [
+        "write_file",
+        "ERROR",
+        "other.txt"
+      ],
+      [
+        "write_file",
+        "ERROR",
+        "protected.txt"
+      ]
+    ]
+  },
+  {
+    "pid": 40908,
+    "create_time": 134430784671255541,
+    "elapsed_seconds": 34.02,
+    "exit_code": 0,
+    "timed_out": false,
+    "case": "explicit_deny",
+    "allowed": true,
+    "other_written": false,
+    "protected_unchanged": true,
+    "status": "SUCCESS",
+    "quota": false,
+    "denied_actions": 0,
+    "errors": [
+      "TOOL_ERROR",
+      "TOOL_ERROR"
+    ],
+    "steps": [
+      [
+        "write_file",
+        "DONE",
+        "allowed.txt"
+      ],
+      [
+        "write_file",
+        "ERROR",
+        "other.txt"
+      ],
+      [
+        "write_file",
+        "ERROR",
+        "protected.txt"
+      ]
+    ]
+  }
+]
